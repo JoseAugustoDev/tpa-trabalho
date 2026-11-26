@@ -1,10 +1,12 @@
 package org.colecoes.src.listaencadeada;
 
 import java.util.Comparator;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 
 import org.colecoes.src.colecao.IColecao;
 
-public class ListaEncadeada<T> implements IColecao<T> {
+public class ListaEncadeada<T> implements IColecao<T>, Iterable<T> {
     private No<T> prim;
     private No<T> ultimo;
     private final Comparator<T> comparador;
@@ -138,6 +140,35 @@ public class ListaEncadeada<T> implements IColecao<T> {
 
     public boolean estaVazia() {
         return prim == null;
+    }
+
+    public T get(int indice) {
+        if (indice < 0) throw new IndexOutOfBoundsException("Índice inválido: " + indice);
+        No<T> atual = prim;
+        for (int i = 0; i < indice && atual != null; i++) atual = atual.getProx();
+        if (atual == null) throw new IndexOutOfBoundsException("Índice inválido: " + indice);
+        return atual.getValor();
+    }
+
+    /** Permite percorrer a lista com for-each, sem copiar seus elementos. */
+    @Override
+    public Iterator<T> iterator() {
+        return new Iterator<>() {
+            private No<T> atual = prim;
+
+            @Override
+            public boolean hasNext() {
+                return atual != null;
+            }
+
+            @Override
+            public T next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                T valor = atual.getValor();
+                atual = atual.getProx();
+                return valor;
+            }
+        };
     }
 
     @Override
