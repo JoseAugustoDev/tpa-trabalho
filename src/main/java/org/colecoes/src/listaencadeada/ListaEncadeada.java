@@ -6,6 +6,7 @@ import org.colecoes.src.colecao.IColecao;
 
 public class ListaEncadeada<T> implements IColecao<T> {
     private No<T> prim;
+    private No<T> ultimo;
     private final Comparator<T> comparador;
     private final boolean ehOrdenada;
 
@@ -33,6 +34,7 @@ public class ListaEncadeada<T> implements IColecao<T> {
         No<T> novoNo = new No<>(novoValor);
         if (prim == null) {
             prim = novoNo;
+            ultimo = novoNo;
             return true;
         }
 
@@ -49,6 +51,7 @@ public class ListaEncadeada<T> implements IColecao<T> {
         }
         novoNo.setProx(atual.getProx());
         atual.setProx(novoNo);
+        if (novoNo.getProx() == null) ultimo = novoNo;
         return true;
     }
 
@@ -56,12 +59,10 @@ public class ListaEncadeada<T> implements IColecao<T> {
         No<T> novoNo = new No<>(novoValor);
         if (prim == null) {
             prim = novoNo;
-            return true;
+        } else {
+            ultimo.setProx(novoNo);
         }
-
-        No<T> ultimo = prim;
-        while (ultimo.getProx() != null) ultimo = ultimo.getProx();
-        ultimo.setProx(novoNo);
+        ultimo = novoNo;
         return true;
     }
 
@@ -106,25 +107,38 @@ public class ListaEncadeada<T> implements IColecao<T> {
     public boolean remover(T valor) {
         if (valor == null || prim == null) return false;
 
-            if (comparador.compare(prim.getValor(), valor) == 0) {
-                prim = prim.getProx();
+        if (comparador.compare(prim.getValor(), valor) == 0) {
+            removerPrimeiro();
+            return true;
+        }
+
+        No<T> anterior = prim;
+        No<T> atual = prim.getProx();
+        while (atual != null) {
+            int resultado = comparador.compare(atual.getValor(), valor);
+            if (resultado == 0) {
+                anterior.setProx(atual.getProx());
+                if (atual == ultimo) ultimo = anterior;
                 return true;
             }
-
-            No<T> anterior = prim;
-            No<T> atual = prim.getProx();
-            while (atual != null) {
-                int resultado = comparador.compare(atual.getValor(), valor);
-                if (resultado == 0) {
-                    anterior.setProx(atual.getProx());
-                    return true;
-                }
-                if (ehOrdenada && resultado > 0) return false;
-                anterior = atual;
-                atual = atual.getProx();
-            }
-            return false;
+            if (ehOrdenada && resultado > 0) return false;
+            anterior = atual;
+            atual = atual.getProx();
         }
+        return false;
+    }
+
+    public T removerPrimeiro() {
+        if (prim == null) return null;
+        T valor = prim.getValor();
+        prim = prim.getProx();
+        if (prim == null) ultimo = null;
+        return valor;
+    }
+
+    public boolean estaVazia() {
+        return prim == null;
+    }
 
     @Override
     public int quantidadeNos() {
