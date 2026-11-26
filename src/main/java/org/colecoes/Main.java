@@ -30,6 +30,10 @@ public class Main {
 
     public static void main(String[] args) {
         tipoColecao = selecionarTipoColecao();
+        if (tipoColecao == TipoColecao.GRAFO) {
+            new ProgramaGrafo(scanner).executar();
+            return;
+        }
         colecaoPorNome = criarColecao(new ContatoPorNome());
         colecaoPorTelefone = criarColecao(new ContatoPorTelefone());
 
@@ -271,6 +275,7 @@ public class Main {
             case LISTA_ORDENADA -> new ListaEncadeada<>(comparador, true);
             case ARVORE_BINARIA -> new ArvoreBinaria<>(comparador);
             case ARVORE_AVL -> new ArvoreAVL<>(comparador);
+            case GRAFO -> throw new IllegalArgumentException("O grafo utiliza seu próprio menu.");
         };
     }
 
@@ -282,6 +287,7 @@ public class Main {
             System.out.println("3 - Árvore binária");
 
             System.out.println("4 - Árvore AVL");
+            System.out.println("5 - Grafo");
 
             switch (scanner.nextLine().trim()) {
                 case "1":
@@ -292,6 +298,8 @@ public class Main {
                     return TipoColecao.ARVORE_BINARIA;
                 case "4":
                     return TipoColecao.ARVORE_AVL;
+                case "5":
+                    return TipoColecao.GRAFO;
                 default:
                     System.out.println("Opção inválida. Tente novamente.");
             }
@@ -302,7 +310,8 @@ public class Main {
         LISTA_NAO_ORDENADA,
         LISTA_ORDENADA,
         ARVORE_BINARIA,
-        ARVORE_AVL
+        ARVORE_AVL,
+        GRAFO
     }
 
     private static void exibirMenu() {
