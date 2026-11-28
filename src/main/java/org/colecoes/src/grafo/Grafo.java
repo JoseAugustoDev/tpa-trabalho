@@ -59,7 +59,7 @@ public class Grafo<T> {
         return new Aresta<>(vertices.get(a), vertices.get(b), adjacencias[a][b]);
     }
 
-    private int indiceDoVertice(T valor) {
+    public int indiceDoVertice(T valor) {
         if (valor == null) return -1;
         int indice = 0;
         for (Vertice<T> vertice : vertices) {
