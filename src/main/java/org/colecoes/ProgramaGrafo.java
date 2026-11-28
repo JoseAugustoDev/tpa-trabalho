@@ -28,6 +28,7 @@ public class ProgramaGrafo {
                 case "5" -> caminharEmLargura();
                 case "6" -> System.out.println("Grupos conectados: " + ComponentesConexas.agrupar(grafo));
                 case "7" -> exibirMatrizAdjacencia();
+                case "8" -> simularIncendio();
                 case "0" -> {
                     System.out.println("Quantidade atual de vértices: " + grafo.quantidadeVertices());
                     return;
@@ -46,6 +47,7 @@ public class ProgramaGrafo {
         System.out.println("5 - Caminhamento em largura (BFS)");
         System.out.println("6 - Mostrar grupos conectados");
         System.out.println("7 - Mostrar matriz de adjacência");
+        System.out.println("8 - Simular incêndio florestal");
         System.out.println("0 - Sair");
     }
 
@@ -156,6 +158,71 @@ public class ProgramaGrafo {
             System.out.println("Vértice não encontrado.");
         } else {
             System.out.println("BFS: " + grafo.caminharEmLargura(origem));
+        }
+    }
+
+    /** Lê um percentual (0 a 100) e devolve como probabilidade (0 a 1); -1 se for inválido. */
+    private double lerProbabilidade(String mensagem) {
+        System.out.println(mensagem);
+        try {
+            double percentual = Double.parseDouble(scanner.nextLine().trim().replace(',', '.'));
+            if (!(percentual >= 0 && percentual <= 100)) return -1;
+            return percentual / 100.0;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Lê um número inteiro não negativo; -1 se for inválido. */
+    private int lerInteiro(String mensagem) {
+        System.out.println(mensagem);
+        try {
+            int valor = Integer.parseInt(scanner.nextLine().trim());
+            return valor < 0 ? -1 : valor;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Coleta os parâmetros do usuário e executa a simulação rodada a rodada. */
+    private void simularIncendio() {
+        if (grafo.quantidadeVertices() == 0) {
+            System.out.println("O grafo está vazio. Cadastre as regiões antes de simular.");
+            return;
+        }
+
+        System.out.println("Digite o identificador da região onde o incêndio começa:");
+        int foco = grafo.indiceDoVertice(scanner.nextLine().trim());
+        if (foco == -1) {
+            System.out.println("Vértice não encontrado.");
+            return;
+        }
+
+        int distanciaZ = lerInteiro("Digite a distância Z (níveis a partir do foco que usam a probabilidade X):");
+        if (distanciaZ == -1) {
+            System.out.println("Z deve ser um número inteiro maior ou igual a zero.");
+            return;
+        }
+        double probabilidadeX = lerProbabilidade("Digite a probabilidade X em % (até o nível Z):");
+        double probabilidadeY = lerProbabilidade("Digite a probabilidade Y em % (depois do nível Z):");
+        if (probabilidadeX == -1 || probabilidadeY == -1) {
+            System.out.println("As probabilidades devem ser números entre 0 e 100.");
+            return;
+        }
+        int rodadas = lerInteiro("Digite a quantidade máxima de rodadas:");
+        if (rodadas <= 0) {
+            System.out.println("A quantidade de rodadas deve ser um inteiro maior que zero.");
+            return;
+        }
+
+        System.out.println("Digite uma semente (número) para repetir a simulação ou Enter para aleatória:");
+        String entradaSemente = scanner.nextLine().trim();
+        long semente;
+        try {
+            semente = entradaSemente.isEmpty() ? System.nanoTime() : Long.parseLong(entradaSemente);
+        } catch (NumberFormatException e) {
+            System.out.println("Semente inválida. Simulação cancelada.");
+            return;
         }
     }
 }
