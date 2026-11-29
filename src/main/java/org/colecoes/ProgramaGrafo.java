@@ -17,7 +17,7 @@ import org.colecoes.src.grafo.Grafo;
 import org.colecoes.src.listaencadeada.ListaEncadeada;
 
 public class ProgramaGrafo {
-    private static final Path DIRETORIO_DADOS = Path.of("incendio", "dados");
+    private static final Path DIRETORIO_DADOS = Path.of("src", "main", "java", "org", "colecoes", "incendio");
     private final Scanner scanner;
     private Grafo<ArvoreFlorestal> grafo;
 
