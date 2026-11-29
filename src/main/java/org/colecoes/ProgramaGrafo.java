@@ -1,21 +1,26 @@
 package org.colecoes;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Scanner;
 
+import org.colecoes.incendio.modelo.ArvoreFlorestal;
+import org.colecoes.incendio.persistencia.LeitorFloresta;
 import org.colecoes.src.grafo.ComponentesConexas;
 import org.colecoes.src.grafo.Grafo;
 
 public class ProgramaGrafo {
     private final Scanner scanner;
-    private final Grafo<String> grafo;
+    private Grafo<ArvoreFlorestal> grafo;
 
     public ProgramaGrafo(Scanner scanner) {
         this.scanner = scanner;
-        grafo = new Grafo<>();
+        grafo = new Grafo<>(Comparator.comparing(ArvoreFlorestal::getIdentificador));
     }
 
     public void executar() {
-        System.out.println("Grafo não direcionado criado. Identifique os vértices por texto (ex.: A, B, C).");
+        System.out.println("Floresta criada como grafo não direcionado. Identifique as árvores por texto (ex.: A, B, C).");
         while (true) {
             exibirMenu();
             if (!scanner.hasNextLine()) return;
@@ -29,6 +34,8 @@ public class ProgramaGrafo {
                 case "6" -> System.out.println("Grupos conectados: " + ComponentesConexas.agrupar(grafo));
                 case "7" -> exibirMatrizAdjacencia();
                 case "8" -> simularIncendio();
+                case "9" -> carregarFloresta();
+                case "10" -> exibirEstados();
                 case "0" -> {
                     System.out.println("Quantidade atual de vértices: " + grafo.quantidadeVertices());
                     return;
@@ -47,7 +54,9 @@ public class ProgramaGrafo {
         System.out.println("5 - Caminhamento em largura (BFS)");
         System.out.println("6 - Mostrar grupos conectados");
         System.out.println("7 - Mostrar matriz de adjacência");
-        System.out.println("8 - Simular incêndio florestal");
+        System.out.println("8 - Configurar incêndio (rodadas ainda em desenvolvimento)");
+        System.out.println("9 - Carregar floresta de um arquivo");
+        System.out.println("10 - Mostrar estados das árvores");
         System.out.println("0 - Sair");
     }
 
@@ -56,7 +65,7 @@ public class ProgramaGrafo {
         String valor = scanner.nextLine().trim();
         if (valor.isEmpty()) {
             System.out.println("O identificador não pode ser vazio.");
-        } else if (grafo.adicionarVertice(valor)) {
+        } else if (grafo.adicionarVertice(new ArvoreFlorestal(valor))) {
             System.out.println("Vértice adicionado: " + valor);
         } else {
             System.out.println("Já existe um vértice com esse identificador.");
@@ -68,12 +77,16 @@ public class ProgramaGrafo {
         String origem = scanner.nextLine().trim();
         System.out.println("Digite o identificador do vértice de destino:");
         String destino = scanner.nextLine().trim();
-        System.out.println("Digite o peso da conexão, diferente de zero (ex.: 10 ou 2,5):");
+        System.out.println("Digite a distância da conexão em metros, maior que zero (ex.: 10 ou 2,5):");
         String entradaPeso = scanner.nextLine().trim();
         try {
             float peso = Float.parseFloat(entradaPeso.replace(',', '.'));
-            if (grafo.adicionarAresta(origem, destino, peso)) {
-                System.out.println("Conexão criada ou atualizada: " + grafo.pesquisarAresta(origem, destino));
+            if (!Float.isFinite(peso) || peso <= 0) {
+                throw new IllegalArgumentException("A distância deve ser positiva e finita.");
+            }
+            ArvoreFlorestal chaveOrigem = chave(origem), chaveDestino = chave(destino);
+            if (grafo.adicionarAresta(chaveOrigem, chaveDestino, peso)) {
+                System.out.println("Conexão criada ou atualizada: " + grafo.pesquisarAresta(chaveOrigem, chaveDestino));
             } else {
                 System.out.println("Origem ou destino não encontrado. Cadastre os dois vértices antes de criar a aresta.");
             }
@@ -81,6 +94,41 @@ public class ProgramaGrafo {
             System.out.println("Peso inválido. Digite um número (ex.: 2,5).");
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
+        }
+    }
+
+    /** Uma chave temporária pesquisa a árvore pelo identificador, sem alterar seu estado. */
+    private ArvoreFlorestal chave(String identificador) {
+        return identificador.isBlank() ? null : new ArvoreFlorestal(identificador);
+    }
+
+    private void carregarFloresta() {
+        System.out.println("Digite o caminho do arquivo da floresta (ex.: dados/grafos/floresta-exemplo.txt):");
+        String caminho = scanner.nextLine().trim();
+        if (caminho.isEmpty()) {
+            System.out.println("Informe o caminho do arquivo. A floresta atual foi mantida.");
+            return;
+        }
+        try {
+            Grafo<ArvoreFlorestal> novaFloresta = new LeitorFloresta().carregar(Path.of(caminho));
+            // Só substitui a floresta depois da validação completa do arquivo.
+            grafo = novaFloresta;
+            System.out.println("Floresta carregada com sucesso: " + grafo.quantidadeVertices() + " árvores.");
+        } catch (IOException | IllegalArgumentException e) {
+            System.out.println("Não foi possível carregar a floresta: " + e.getMessage());
+            System.out.println("A floresta atual foi mantida.");
+        }
+    }
+
+    private void exibirEstados() {
+        if (grafo.quantidadeVertices() == 0) {
+            System.out.println("O grafo está vazio.");
+            return;
+        }
+        for (int i = 0; i < grafo.quantidadeVertices(); i++) {
+            ArvoreFlorestal arvore = grafo.getVertice(i).getValor();
+            System.out.println(arvore.getIdentificador() + " | Estado: " + arvore.getEstado()
+                    + " | Protegida: " + (arvore.isProtegida() ? "sim" : "não"));
         }
     }
 
@@ -102,7 +150,7 @@ public class ProgramaGrafo {
         }
         int largura = 1;
         for (int i = 0; i < n; i++) {
-            largura = Math.max(largura, grafo.getVertice(i).getValor().length());
+            largura = Math.max(largura, grafo.getVertice(i).getValor().getIdentificador().length());
             for (int j = 0; j < n; j++) {
                 largura = Math.max(largura, pesoComoTexto(i, j).length());
             }
@@ -127,13 +175,9 @@ public class ProgramaGrafo {
     private void consultarVizinhos() {
         System.out.println("Digite o identificador do vértice a consultar:");
         String valor = scanner.nextLine().trim();
-        for (int i = 0; i < grafo.quantidadeVertices(); i++) {
-            if (grafo.getVertice(i).getValor().equals(valor)) {
-                exibirVizinhos(i);
-                return;
-            }
-        }
-        System.out.println("Vértice não encontrado.");
+        int indice = grafo.indiceDoVertice(chave(valor));
+        if (indice == -1) System.out.println("Vértice não encontrado.");
+        else exibirVizinhos(indice);
     }
 
     private void exibirVizinhos(int indice) {
@@ -154,10 +198,17 @@ public class ProgramaGrafo {
         String origem = scanner.nextLine().trim();
         if (origem.isEmpty()) {
             System.out.println("BFS: " + grafo.caminharEmLargura());
-        } else if (grafo.pesquisarVertice(origem) == null) {
+        } else if (grafo.pesquisarVertice(chave(origem)) == null) {
             System.out.println("Vértice não encontrado.");
         } else {
-            System.out.println("BFS: " + grafo.caminharEmLargura(origem));
+            ArvoreFlorestal chaveOrigem = chave(origem);
+            System.out.println("BFS: " + grafo.caminharEmLargura(chaveOrigem));
+            int[] distancias = grafo.distanciasEmLargura(chaveOrigem);
+            System.out.println("Distâncias a partir de " + origem + " (número de conexões):");
+            for (int i = 0; i < distancias.length; i++) {
+                System.out.println("  " + grafo.getVertice(i).getValor() + ": "
+                        + (distancias[i] == -1 ? "inalcançável (-1)" : Integer.toString(distancias[i])));
+            }
         }
     }
 
@@ -184,15 +235,15 @@ public class ProgramaGrafo {
         }
     }
 
-    /** Coleta os parâmetros do usuário e executa a simulação rodada a rodada. */
+    /** Coleta os parâmetros; o motor das rodadas será acrescentado na próxima etapa. */
     private void simularIncendio() {
         if (grafo.quantidadeVertices() == 0) {
-            System.out.println("O grafo está vazio. Cadastre as regiões antes de simular.");
+            System.out.println("O grafo está vazio. Cadastre as árvores antes de simular.");
             return;
         }
 
-        System.out.println("Digite o identificador da região onde o incêndio começa:");
-        int foco = grafo.indiceDoVertice(scanner.nextLine().trim());
+        System.out.println("Digite o identificador da árvore onde o incêndio começa:");
+        int foco = grafo.indiceDoVertice(chave(scanner.nextLine().trim()));
         if (foco == -1) {
             System.out.println("Vértice não encontrado.");
             return;
@@ -224,5 +275,6 @@ public class ProgramaGrafo {
             System.out.println("Semente inválida. Simulação cancelada.");
             return;
         }
+        System.out.println("Parâmetros coletados. A execução das rodadas será implementada na próxima etapa.");
     }
 }
