@@ -116,31 +116,46 @@ public class Grafo<T> {
         int indice = indiceDoVertice(origem);
         if (indice == -1) return "[]";
         StringBuilder resultado = new StringBuilder("[");
-        caminharEmLargura(indice, new boolean[quantidadeVertices], resultado);
+        caminharEmLargura(indice, criarDistancias(), resultado);
         return resultado.append(']').toString();
     }
 
     /** Percorre também componentes desconectados, na ordem de cadastro. */
     public String caminharEmLargura() {
-        boolean[] visitados = new boolean[quantidadeVertices];
+        int[] distancias = criarDistancias();
         StringBuilder resultado = new StringBuilder("[");
         for (int i = 0; i < quantidadeVertices; i++) {
-            if (!visitados[i]) caminharEmLargura(i, visitados, resultado);
+            if (distancias[i] == -1) caminharEmLargura(i, distancias, resultado);
         }
         return resultado.append(']').toString();
     }
 
-    private void caminharEmLargura(int origem, boolean[] visitados, StringBuilder resultado) {
+    public int[] distanciasEmLargura(T origem) {
+        int[] distancias = criarDistancias();
+        int indice = indiceDoVertice(origem);
+        if (indice != -1) caminharEmLargura(indice, distancias, null);
+        return distancias;
+    }
+
+    private int[] criarDistancias() {
+        int[] distancias = new int[quantidadeVertices];
+        for (int i = 0; i < quantidadeVertices; i++) distancias[i] = -1;
+        return distancias;
+    }
+
+    private void caminharEmLargura(int origem, int[] distancias, StringBuilder resultado) {
         ListaEncadeada<Integer> fila = new ListaEncadeada<>();
         fila.adicionar(origem);
-        visitados[origem] = true;
+        distancias[origem] = 0;
         while (!fila.estaVazia()) {
             int atual = fila.removerPrimeiro();
-            if (resultado.length() > 1) resultado.append(", ");
-            resultado.append(vertices.get(atual).getValor());
+            if (resultado != null) {
+                if (resultado.length() > 1) resultado.append(", ");
+                resultado.append(vertices.get(atual).getValor());
+            }
             for (int vizinho = 0; vizinho < quantidadeVertices; vizinho++) {
-                if (adjacencias[atual][vizinho] != 0 && !visitados[vizinho]) {
-                    visitados[vizinho] = true;
+                if (adjacencias[atual][vizinho] != 0 && distancias[vizinho] == -1) {
+                    distancias[vizinho] = distancias[atual] + 1;
                     fila.adicionar(vizinho);
                 }
             }
