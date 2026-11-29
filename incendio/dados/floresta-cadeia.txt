@@ -1,0 +1,23 @@
+# 10 árvores em uma cadeia: A-B-C-D-E-F-G-H-I-J.
+# A BFS a partir de A deve produzir níveis de 0 a 9.
+# Distâncias em metros, incluindo conexões abaixo, acima e no limite de 100 m.
+ARVORE;A
+ARVORE;B
+ARVORE;C
+ARVORE;D
+ARVORE;E
+ARVORE;F
+ARVORE;G
+ARVORE;H
+ARVORE;I
+ARVORE;J
+
+ARESTA;A;B;60
+ARESTA;B;C;60
+ARESTA;C;D;100
+ARESTA;D;E;150
+ARESTA;E;F;80
+ARESTA;F;G;120
+ARESTA;G;H;40
+ARESTA;H;I;200
+ARESTA;I;J;95

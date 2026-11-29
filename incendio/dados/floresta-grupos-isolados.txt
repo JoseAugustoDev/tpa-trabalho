@@ -1,0 +1,37 @@
+# 15 árvores em quatro componentes: [A,B,C,D,E,F], [G,H,I,J,K], [L,M,N] e [O].
+# O não possui conexões. A BFS iniciada em A não alcança as árvores de G até O.
+# Os grupos são áreas desconectadas da mesma floresta; distâncias em metros.
+ARVORE;A
+ARVORE;B
+ARVORE;C
+ARVORE;D
+ARVORE;E
+ARVORE;F
+ARVORE;G
+ARVORE;H
+ARVORE;I
+ARVORE;J
+ARVORE;K
+ARVORE;L
+ARVORE;M
+ARVORE;N
+ARVORE;O
+
+ARESTA;A;B;50
+ARESTA;B;C;75
+ARESTA;C;D;100
+ARESTA;D;E;130
+ARESTA;E;F;85
+ARESTA;F;A;160
+ARESTA;B;E;110
+
+ARESTA;G;H;60
+ARESTA;H;I;90
+ARESTA;I;J;125
+ARESTA;J;K;80
+ARESTA;K;G;145
+ARESTA;H;K;100
+
+ARESTA;L;M;45
+ARESTA;M;N;115
+ARESTA;N;L;150
