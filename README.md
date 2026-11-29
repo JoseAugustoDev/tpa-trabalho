@@ -1,76 +1,56 @@
-# Trabalho 2 de TPA — Lista e Arvore
+﻿# Trabalhos de TPA — Listas, Árvores e Grafos
 
 Alunos: Jose Augusto e Letícia Comissário.
 
+Biblioteca com listas encadeadas, árvores binárias, árvores AVL e grafos, com aplicações para contatos e simulação de incêndios florestais.
+
 ## Requisitos
 
-- JDK 26;
+- JDK 26, com `JAVA_HOME` e `PATH` configurados para essa versão;
 - Apache Maven 3.9 ou superior;
-- terminal aberto na raiz deste repositório.
+- acesso à internet na primeira compilação para baixar as dependências.
 
+Execute os comandos na raiz do projeto. O Maven obtém as dependências do JavaFX para o sistema operacional utilizado.
 
-## Organização do código
+## Compilar e executar
 
-- `dominio`: entidade `Contato`;
-- `dominio/comparator`: critérios de comparação por nome e por telefone;
-- `dominio/dados`: arquivos de entrada com diversos tamanhos;
-- `src/arquivo`: leitura e geração de arquivos de contatos;
-- `src/colecao`: interface `IColecao` fornecida pelo professor;
-- `src/listaencadeada`: implementação da lista encadeada genérica;
-- `src/arvorebinaria`: classe base, árvore binária de busca genérica e árvore
-  AVL com balanceamento por rotações.
-
-A árvore recebe um `Comparator<T>` no construtor. Assim, o aplicativo mantém
-duas árvores do mesmo tipo `Contato`: uma indexada por nome e outra por
-telefone.
-
-## Formato dos arquivos
-
-O programa carrega os dados exclusivamente do arquivo `entrada.txt`, localizado na raiz do projeto. Os demais arquivos desse diretório
-podem ser usados como base para criar esse arquivo de entrada.
-
-A primeira linha informa a quantidade de contatos e as demais seguem o formato `nome;telefone`:
-
-```text
-3
-Ana Almeida;(99) 90000-0001
-Bruno Lima;(99) 90000-0002
-Carla Souza;(99) 90000-0003
-```
-
-## Geradores para os testes da árvore
-
-Os geradores criam, por padrão, arquivos com 100.000, 200.000, 300.000 e
-400.000 contatos no diretório `dominio/dados/arvore-contatos`.
-
-- `GeradorArquivosOrdenados`: grava os telefones em ordem crescente. A
-  inserção em uma árvore indexada por telefone produz uma árvore degenerada;
-- `GeradorArquivosBalanceados`: grava primeiro o elemento central do intervalo
-  e repete o processo nas metades esquerda e direita. A inserção produz uma
-  árvore de altura mínima.
-```
-
-## Como compilar e executar
-
-Na raiz do projeto, compile com:
+Para compilar:
 
 ```bash
 mvn clean compile
 ```
 
-Depois, inicie a aplicação:
+Para abrir o programa de listas, árvores e grafos no console:
 
 ```bash
-java -cp target/classes org.colecoes.Main
+java -cp target/classes org.colecoes.apresentacao.Main
 ```
 
-Ao iniciar, escolha entre lista não ordenada, lista ordenada, árvore binária
-ou árvore AVL.
-Antes de selecionar a opção de carregamento no menu, coloque o arquivo desejado na raíz do projeto com o nome `entrada.txt`.
-
-Para executar automaticamente as medições da AVL com os quatro arquivos de
-telefones ordenados, use:
+Para abrir o grafo com a interface gráfica do simulador de incêndios:
 
 ```bash
-java -cp target/classes org.colecoes.AvaliadorDesempenhoAVL
+powershell -ExecutionPolicy Bypass -File scripts/executar-interface.ps1
 ```
+
+## Arquivos de dados
+
+- **Contatos:** coloque `entrada.txt` na raiz do projeto. A primeira linha contém a quantidade de contatos; as demais seguem o formato `nome;telefone`.
+- **Florestas:** os exemplos estão em `src/main/java/org/colecoes/incendio` e podem ser selecionados no programa.
+
+Os geradores `GeradorArquivosOrdenados` e `GeradorArquivosBalanceados`, em `persistencia/geradores`, criam os arquivos de contatos para os testes das árvores.
+
+Para executar as medições da AVL após compilar:
+
+```bash
+java -cp target/classes org.colecoes.apresentacao.AvaliadorDesempenhoAVL
+```
+
+## Organização
+
+As classes ficam em `src/main/java/org/colecoes`:
+
+- `apresentacao`: programa principal, menus e interface gráfica;
+- `servico`: regras da simulação;
+- `dominio`: entidades e comparadores;
+- `persistencia`: leitura e geração de arquivos;
+- `biblioteca`: listas, árvores, grafos e algoritmos genéricos.
