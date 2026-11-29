@@ -9,7 +9,9 @@ import java.util.Locale;
 import java.util.Scanner;
 
 import org.colecoes.incendio.modelo.ArvoreFlorestal;
+import org.colecoes.incendio.modelo.ConfiguracaoIncendio;
 import org.colecoes.incendio.persistencia.LeitorFloresta;
+import org.colecoes.incendio.servico.SimuladorIncendio;
 import org.colecoes.src.grafo.ComponentesConexas;
 import org.colecoes.src.grafo.Grafo;
 import org.colecoes.src.listaencadeada.ListaEncadeada;
@@ -59,7 +61,7 @@ public class ProgramaGrafo {
         System.out.println("5 - Caminhamento em largura (BFS)");
         System.out.println("6 - Mostrar grupos conectados");
         System.out.println("7 - Mostrar matriz de adjacência");
-        System.out.println("8 - Configurar incêndio (rodadas ainda em desenvolvimento)");
+        System.out.println("8 - Simular incêndio florestal");
         System.out.println("9 - Carregar floresta de um arquivo");
         System.out.println("10 - Mostrar estados das árvores");
         System.out.println("0 - Sair");
@@ -278,7 +280,7 @@ public class ProgramaGrafo {
         }
     }
 
-    /** Coleta os parâmetros; o motor das rodadas será acrescentado na próxima etapa. */
+    /** A interface coleta parâmetros e exibe resultados; o serviço executa as regras. */
     private void simularIncendio() {
         if (grafo.quantidadeVertices() == 0) {
             System.out.println("O grafo está vazio. Cadastre as árvores antes de simular.");
@@ -292,13 +294,20 @@ public class ProgramaGrafo {
             return;
         }
 
-        int distanciaZ = lerInteiro("Digite a distância Z (níveis a partir do foco que usam a probabilidade X):");
-        if (distanciaZ == -1) {
-            System.out.println("Z deve ser um número inteiro maior ou igual a zero.");
+        System.out.println("Digite o limite de distância em metros entre duas árvores (ex.: 100):");
+        float distanciaLimite;
+        try {
+            distanciaLimite = Float.parseFloat(scanner.nextLine().trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            System.out.println("O limite de distância deve ser um número maior ou igual a zero.");
             return;
         }
-        double probabilidadeX = lerProbabilidade("Digite a probabilidade X em % (até o nível Z):");
-        double probabilidadeY = lerProbabilidade("Digite a probabilidade Y em % (depois do nível Z):");
+        if (!Float.isFinite(distanciaLimite) || distanciaLimite < 0) {
+            System.out.println("O limite de distância deve ser finito e maior ou igual a zero.");
+            return;
+        }
+        double probabilidadeX = lerProbabilidade("Digite a probabilidade em % para distâncias até o limite, inclusive:");
+        double probabilidadeY = lerProbabilidade("Digite a probabilidade em % para distâncias acima do limite:");
         if (probabilidadeX == -1 || probabilidadeY == -1) {
             System.out.println("As probabilidades devem ser números entre 0 e 100.");
             return;
@@ -318,6 +327,24 @@ public class ProgramaGrafo {
             System.out.println("Semente inválida. Simulação cancelada.");
             return;
         }
-        System.out.println("Parâmetros coletados. A execução das rodadas será implementada na próxima etapa.");
+        try {
+            ConfiguracaoIncendio configuracao = new ConfiguracaoIncendio(
+                    distanciaLimite, probabilidadeX, probabilidadeY, rodadas, semente);
+            SimuladorIncendio simulador = new SimuladorIncendio(grafo, foco, configuracao);
+            System.out.println("Semente da simulação: " + configuracao.getSemente());
+            System.out.println(simulador.resumo());
+            exibirEstados();
+            while (!simulador.concluida()) {
+                System.out.println(simulador.avancarRodada());
+                exibirEstados();
+            }
+            if (simulador.temFocosAtivos()) {
+                System.out.println("Limite de rodadas atingido. Ainda existem árvores em chamas.");
+            } else {
+                System.out.println("Incêndio encerrado: não existem árvores em chamas.");
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println("Não foi possível executar a simulação: " + e.getMessage());
+        }
     }
 }
