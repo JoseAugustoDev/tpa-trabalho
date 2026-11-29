@@ -257,16 +257,21 @@ public class ProgramaGrafo {
         }
     }
 
-    /** Lê um percentual (0 a 100) e devolve como probabilidade (0 a 1); -1 se for inválido. */
-    private double lerProbabilidade(String mensagem) {
+    /** Lê um percentual de 0 a 100; -1 indica uma entrada inválida. */
+    private double lerPercentual(String mensagem) {
         System.out.println(mensagem);
         try {
             double percentual = Double.parseDouble(scanner.nextLine().trim().replace(',', '.'));
             if (!(percentual >= 0 && percentual <= 100)) return -1;
-            return percentual / 100.0;
+            return percentual;
         } catch (NumberFormatException e) {
             return -1;
         }
+    }
+
+    private double lerProbabilidade(String mensagem) {
+        double percentual = lerPercentual(mensagem);
+        return percentual == -1 ? -1 : percentual / 100.0;
     }
 
     /** Lê um número inteiro não negativo; -1 se for inválido. */
@@ -312,6 +317,11 @@ public class ProgramaGrafo {
             System.out.println("As probabilidades devem ser números entre 0 e 100.");
             return;
         }
+        double percentualGatilho = lerPercentual("Digite o percentual de árvores QUEIMADAS para disparar a proteção (0 a 100):");
+        if (percentualGatilho == -1) {
+            System.out.println("O percentual do gatilho deve estar entre 0 e 100.");
+            return;
+        }
         int rodadas = lerInteiro("Digite a quantidade máxima de rodadas:");
         if (rodadas <= 0) {
             System.out.println("A quantidade de rodadas deve ser um inteiro maior que zero.");
@@ -329,22 +339,75 @@ public class ProgramaGrafo {
         }
         try {
             ConfiguracaoIncendio configuracao = new ConfiguracaoIncendio(
-                    distanciaLimite, probabilidadeX, probabilidadeY, rodadas, semente);
+                    distanciaLimite, probabilidadeX, probabilidadeY, rodadas, semente, percentualGatilho);
             SimuladorIncendio simulador = new SimuladorIncendio(grafo, foco, configuracao);
             System.out.println("Semente da simulação: " + configuracao.getSemente());
-            System.out.println(simulador.resumo());
-            exibirEstados();
-            while (!simulador.concluida()) {
-                System.out.println(simulador.avancarRodada());
-                exibirEstados();
+            executarMenuSimulacao(simulador);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println("Não foi possível executar a simulação: " + e.getMessage());
+        }
+    }
+
+    private void executarMenuSimulacao(SimuladorIncendio simulador) {
+        exibirSituacaoSimulacao(simulador);
+        while (true) {
+            System.out.println("Escolha uma opção da simulação:");
+            System.out.println("1 - Próxima rodada");
+            System.out.println("2 - Consultar estados e proteção");
+            System.out.println("3 - Reiniciar com o mesmo foco, configuração e semente");
+            System.out.println("0 - Voltar ao menu da floresta");
+            if (!scanner.hasNextLine()) return;
+            switch (scanner.nextLine().trim()) {
+                case "1" -> {
+                    if (simulador.concluida()) {
+                        System.out.println("A simulação já terminou. Use 3 para reiniciar ou 0 para voltar.");
+                    } else {
+                        simulador.avancarRodada();
+                        exibirSituacaoSimulacao(simulador);
+                    }
+                }
+                case "2" -> exibirSituacaoSimulacao(simulador);
+                case "3" -> {
+                    simulador.reiniciar();
+                    System.out.println("Simulação reiniciada com a mesma semente.");
+                    exibirSituacaoSimulacao(simulador);
+                }
+                case "0" -> {
+                    System.out.println("Execução encerrada. Uma nova simulação reiniciará os estados da floresta.");
+                    return;
+                }
+                default -> System.out.println("Opção inválida. Tente novamente.");
             }
+        }
+    }
+
+    private void exibirSituacaoSimulacao(SimuladorIncendio simulador) {
+        System.out.println(simulador.resumo());
+        exibirEstados();
+        if (simulador.isPreservacaoAcionada()) {
+            System.out.printf("Gatilho acionado na rodada %d: %.2f%% de árvores queimadas.%n",
+                    simulador.getRodadaPreservacao(), simulador.getPercentualNoAcionamento());
+            int numero = 1;
+            for (ListaEncadeada<ArvoreFlorestal> grupo : simulador.getGruposCandidatos()) {
+                System.out.println("Grupo candidato no acionamento " + numero++ + ": " + grupo);
+            }
+            ListaEncadeada<ArvoreFlorestal> area = simulador.getAreaProtegida();
+            if (area.estaVazia()) {
+                System.out.println("Não havia árvores preservadas disponíveis para proteger no acionamento.");
+            } else {
+                System.out.println("Área protegida até reiniciar: " + area);
+                System.out.println("Árvores na área protegida: " + area.quantidadeNos());
+            }
+        } else {
+            System.out.printf("Aguardando gatilho de %.2f%% de árvores queimadas. Atual: %.2f%%.%n",
+                    simulador.getConfiguracao().getPercentualGatilho(), simulador.getPercentualQueimadas());
+        }
+        if (simulador.concluida()) {
             if (simulador.temFocosAtivos()) {
                 System.out.println("Limite de rodadas atingido. Ainda existem árvores em chamas.");
             } else {
                 System.out.println("Incêndio encerrado: não existem árvores em chamas.");
             }
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            System.out.println("Não foi possível executar a simulação: " + e.getMessage());
         }
     }
 }

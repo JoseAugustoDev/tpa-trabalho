@@ -8,6 +8,7 @@ import org.colecoes.incendio.modelo.ConfiguracaoIncendio;
 import org.colecoes.incendio.modelo.EstadoArvore;
 import org.colecoes.incendio.modelo.ResumoRodada;
 import org.colecoes.src.grafo.Grafo;
+import org.colecoes.src.grafo.ComponentesConexas;
 import org.colecoes.src.listaencadeada.ListaEncadeada;
 
 /** Motor do incêndio, independente do menu e de qualquer interface gráfica. */
@@ -18,6 +19,11 @@ public final class SimuladorIncendio {
     private Random aleatorio;
     private int quantidadeArvores;
     private int rodada;
+    private boolean preservacaoAcionada;
+    private int rodadaPreservacao;
+    private double percentualNoAcionamento;
+    private ListaEncadeada<ListaEncadeada<ArvoreFlorestal>> gruposCandidatos;
+    private ListaEncadeada<ArvoreFlorestal> areaProtegida;
 
     public SimuladorIncendio(Grafo<ArvoreFlorestal> grafo, int foco, ConfiguracaoIncendio configuracao) {
         this.grafo = Objects.requireNonNull(grafo, "A floresta não pode ser nula.");
@@ -34,11 +40,18 @@ public final class SimuladorIncendio {
         grafo.getVertice(foco).getValor().setEstado(EstadoArvore.EM_CHAMAS);
         rodada = 0;
         aleatorio = new Random(configuracao.getSemente());
+        preservacaoAcionada = false;
+        rodadaPreservacao = -1;
+        percentualNoAcionamento = 0;
+        gruposCandidatos = new ListaEncadeada<>();
+        areaProtegida = new ListaEncadeada<>();
+        atualizarPreservacao();
     }
 
     /**
-     * Uma rodada custa O(V²), com O(V) de espaço auxiliar. Captura os estados antes
-     * dos sorteios para que uma nova ignição só transmita na rodada seguinte.
+     * A propagação custa O(V²), com O(V) de espaço auxiliar. A rodada do gatilho
+     * acrescenta o custo do Union-Find, executado uma vez por reinício. Captura os
+     * estados para que uma nova ignição só transmita na rodada seguinte.
      */
     public ResumoRodada avancarRodada() {
         verificarQuantidadeArvores();
@@ -74,7 +87,59 @@ public final class SimuladorIncendio {
             }
         }
         rodada++;
+        atualizarPreservacao();
         return resumo();
+    }
+
+    /** Calcula uma única vez, após os estados simultâneos da rodada (ou na rodada zero). */
+    private void atualizarPreservacao() {
+        if (preservacaoAcionada) return;
+        ResumoRodada resumo = resumo();
+        if (resumo.getQueimadas() * 100.0 < configuracao.getPercentualGatilho() * quantidadeArvores) return;
+
+        boolean[] participantes = new boolean[quantidadeArvores];
+        for (int i = 0; i < quantidadeArvores; i++) {
+            participantes[i] = grafo.getVertice(i).getValor().getEstado() == EstadoArvore.PRESERVADA;
+        }
+        gruposCandidatos = ComponentesConexas.agrupar(grafo, participantes);
+        int maiorTamanho = 0;
+        for (ListaEncadeada<ArvoreFlorestal> grupo : gruposCandidatos) {
+            int tamanho = grupo.quantidadeNos();
+            // Em empate, mantém o primeiro grupo na ordem de cadastro.
+            if (tamanho > maiorTamanho) {
+                areaProtegida = grupo;
+                maiorTamanho = tamanho;
+            }
+        }
+        for (ArvoreFlorestal arvore : areaProtegida) arvore.proteger();
+        preservacaoAcionada = true;
+        rodadaPreservacao = rodada;
+        percentualNoAcionamento = resumo.getQueimadas() * 100.0 / quantidadeArvores;
+    }
+
+    public boolean isPreservacaoAcionada() { return preservacaoAcionada; }
+    public int getRodadaPreservacao() { return rodadaPreservacao; }
+    public double getPercentualNoAcionamento() { return percentualNoAcionamento; }
+
+    public double getPercentualQueimadas() {
+        return resumo().getQueimadas() * 100.0 / quantidadeArvores;
+    }
+
+    /** Devolve cópias das listas para impedir que consultas alterem a seleção. */
+    public ListaEncadeada<ArvoreFlorestal> getAreaProtegida() {
+        return copiarGrupo(areaProtegida);
+    }
+
+    public ListaEncadeada<ListaEncadeada<ArvoreFlorestal>> getGruposCandidatos() {
+        ListaEncadeada<ListaEncadeada<ArvoreFlorestal>> copia = new ListaEncadeada<>();
+        for (ListaEncadeada<ArvoreFlorestal> grupo : gruposCandidatos) copia.adicionar(copiarGrupo(grupo));
+        return copia;
+    }
+
+    private ListaEncadeada<ArvoreFlorestal> copiarGrupo(ListaEncadeada<ArvoreFlorestal> grupo) {
+        ListaEncadeada<ArvoreFlorestal> copia = new ListaEncadeada<>();
+        for (ArvoreFlorestal arvore : grupo) copia.adicionar(arvore);
+        return copia;
     }
 
     public boolean concluida() {

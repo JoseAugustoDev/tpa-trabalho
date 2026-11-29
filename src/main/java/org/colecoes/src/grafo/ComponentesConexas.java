@@ -28,18 +28,30 @@ public class ComponentesConexas {
     }
 
     /** Retorna grupos de valores conectados, incluindo vértices isolados. */
-    @SuppressWarnings("unchecked")
     public static <T> ListaEncadeada<ListaEncadeada<T>> agrupar(Grafo<T> grafo) {
         int n = grafo.quantidadeVertices();
+        boolean[] participantes = new boolean[n];
+        for (int i = 0; i < n; i++) participantes[i] = true;
+        return agrupar(grafo, participantes);
+    }
+
+    /** Agrupa somente os índices habilitados, sem usar os demais como pontes. */
+    @SuppressWarnings("unchecked")
+    public static <T> ListaEncadeada<ListaEncadeada<T>> agrupar(Grafo<T> grafo, boolean[] participantes) {
+        int n = grafo.quantidadeVertices();
+        if (participantes == null || participantes.length != n) {
+            throw new IllegalArgumentException("A seleção deve ter uma posição para cada vértice.");
+        }
         ComponentesConexas componentes = new ComponentesConexas(n);
         for (int i = 0; i < n; i++) {
             for (int j = i + 1; j < n; j++) {
-                if (grafo.temAresta(i, j)) componentes.unir(i, j);
+                if (participantes[i] && participantes[j] && grafo.temAresta(i, j)) componentes.unir(i, j);
             }
         }
         ListaEncadeada<T>[] grupos = (ListaEncadeada<T>[]) new ListaEncadeada<?>[n];
         ListaEncadeada<ListaEncadeada<T>> resultado = new ListaEncadeada<>();
         for (int i = 0; i < n; i++) {
+            if (!participantes[i]) continue;
             int raiz = componentes.encontrar(i);
             if (grupos[raiz] == null) {
                 grupos[raiz] = new ListaEncadeada<>();
