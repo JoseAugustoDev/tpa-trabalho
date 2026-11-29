@@ -5,13 +5,31 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.DirectoryStream;
 import java.util.Comparator;
+import java.util.Locale;
 
 import org.colecoes.dominio.floresta.ArvoreFlorestal;
 import org.colecoes.biblioteca.grafo.Grafo;
+import org.colecoes.biblioteca.listaencadeada.ListaEncadeada;
 
 
 public class LeitorFloresta {
+    public static final Path DIRETORIO_DADOS = Path.of("src", "main", "java", "org", "colecoes", "incendio");
+
+    /** Catálogo ordenado dos arquivos de dados, compartilhado pelas interfaces. */
+    public ListaEncadeada<Path> listarArquivos() throws IOException {
+        ListaEncadeada<Path> arquivos = new ListaEncadeada<>(Comparator.comparing(
+                arquivo -> arquivo.getFileName().toString(), String.CASE_INSENSITIVE_ORDER), true);
+        try (DirectoryStream<Path> diretorio = Files.newDirectoryStream(DIRETORIO_DADOS)) {
+            for (Path arquivo : diretorio) {
+                if (Files.isRegularFile(arquivo)
+                        && arquivo.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".txt")) arquivos.adicionar(arquivo);
+            }
+        }
+        return arquivos;
+    }
+
     public Grafo<ArvoreFlorestal> carregar(Path arquivo) throws IOException {
         Grafo<ArvoreFlorestal> grafo = new Grafo<>(
                 Comparator.comparing(ArvoreFlorestal::getIdentificador));

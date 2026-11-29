@@ -1,0 +1,58 @@
+.root { -fx-font-family: "Segoe UI", sans-serif; -fx-font-size: 12px; -fx-text-fill: #173e2f; -fx-background-color: #f4f7f2; }
+.label { -fx-text-fill: #244b3c; }
+.cabecalho { -fx-padding: 22 28; -fx-alignment: center-left; -fx-background-color: #173e2f; }
+.titulo { -fx-font-size: 29px; -fx-font-weight: bold; -fx-text-fill: #fffdf5; }
+.subtitulo { -fx-font-size: 10px; -fx-text-fill: #c0d8bf; }
+.selo { -fx-text-fill: #d9e6ce; -fx-border-color: #688670; -fx-border-radius: 16; -fx-padding: 8 14; -fx-font-size: 10px; }
+.sidebar { -fx-padding: 20; -fx-background-color: white; }
+.scroll-pane { -fx-background-color: white; -fx-background-insets: 0; -fx-padding: 0; }
+.scroll-pane > .viewport { -fx-background-color: white; }
+.centro { -fx-padding: 18 22 12 18; }
+.secao { -fx-font-weight: bold; -fx-font-size: 10px; -fx-text-fill: #397653; }
+.ajuda { -fx-font-size: 10px; -fx-text-fill: #78877b; }
+.valor-controle { -fx-font-weight: bold; -fx-text-fill: #23805c; }
+.descricao, .rodada { -fx-font-weight: bold; }
+.rodada { -fx-font-size: 13px; }
+.indicador { -fx-background-color: white; -fx-padding: 12 16; -fx-border-width: 3 0 0 0; }
+.indicador > .label { -fx-font-size: 10px; }
+.indicador .numero { -fx-font-size: 26px; -fx-font-weight: bold; }
+.verde { -fx-border-color: #26815a; }
+.fogo { -fx-border-color: #ed7138; }
+.cinza { -fx-border-color: #70817b; }
+.azul { -fx-border-color: #247fb7; }
+.azul .numero { -fx-text-fill: #247fb7; }
+.button { -fx-background-color: white; -fx-border-color: #cbd9cb; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 9 13; -fx-text-fill: #244b3c; -fx-cursor: hand; }
+.button:hover { -fx-background-color: #e8f0e4; }
+.button.primario { -fx-background-color: #26815a; -fx-text-fill: white; -fx-border-color: #26815a; -fx-font-weight: bold; }
+.button.primario:hover { -fx-background-color: #1b6847; }
+.button.secundario { -fx-background-color: #e8efdf; }
+.button:disabled { -fx-opacity: .45; }
+.text-field, .combo-box { -fx-background-color: #f7faf5; -fx-border-color: #d3dfce; -fx-border-radius: 4; -fx-background-radius: 4; -fx-padding: 4 7; }
+.text-field:focused, .combo-box:focused { -fx-border-color: #40926d; }
+.slider .track { -fx-background-color: #dbe7d4; -fx-pref-height: 5px; }
+.slider .thumb { -fx-background-color: #26815a; }
+.mapa { -fx-background-color: #eff5eb; -fx-background-radius: 8; }
+.peso-aresta { -fx-background-color: rgba(247,250,244,.94); -fx-padding: 1 4; -fx-background-radius: 3; -fx-font-size: 10px; -fx-text-fill: #617766; }
+.split-pane { -fx-background-color: transparent; -fx-padding: 0; }
+.split-pane-divider { -fx-background-color: #dbe5d6; -fx-padding: 2; }
+.tab-pane .tab-header-area .tab-header-background { -fx-background-color: #e9f0e3; }
+.tab { -fx-background-color: transparent; -fx-padding: 7 13; }
+.tab:selected { -fx-background-color: white; }
+.tab-pane .tab-content-area { -fx-background-color: white; }
+.chart { -fx-background-color: white; -fx-padding: 8; }
+.chart-plot-background { -fx-background-color: #fafcf8; }
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines { -fx-stroke: #dfe8da; -fx-stroke-dash-array: 3 3; }
+.chart-series-line { -fx-stroke-width: 2; }
+.chart-line-symbol { -fx-padding: 3px; -fx-background-radius: 4px; }
+.default-color0.chart-series-line { -fx-stroke: #26815a; }
+.default-color1.chart-series-line { -fx-stroke: #ed7138; }
+.default-color2.chart-series-line { -fx-stroke: #70817b; }
+.default-color0.chart-line-symbol { -fx-background-color: #26815a; }
+.default-color1.chart-line-symbol { -fx-background-color: #ed7138; }
+.default-color2.chart-line-symbol { -fx-background-color: #70817b; }
+.text-area { -fx-background-insets: 0; -fx-padding: 7; }
+.text-area .content { -fx-background-color: white; }
+.matriz { -fx-font-family: Consolas, monospace; -fx-font-size: 12px; }
+.status { -fx-background-color: #e7eedf; -fx-padding: 10 22; -fx-font-size: 11px; }
+.table-view { -fx-background-color: white; -fx-border-color: transparent; }
+.table-view .column-header { -fx-background-color: #eff5e9; }
