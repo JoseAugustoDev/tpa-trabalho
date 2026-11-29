@@ -1,16 +1,21 @@
 package org.colecoes;
 
 import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.Locale;
 import java.util.Scanner;
 
 import org.colecoes.incendio.modelo.ArvoreFlorestal;
 import org.colecoes.incendio.persistencia.LeitorFloresta;
 import org.colecoes.src.grafo.ComponentesConexas;
 import org.colecoes.src.grafo.Grafo;
+import org.colecoes.src.listaencadeada.ListaEncadeada;
 
 public class ProgramaGrafo {
+    private static final Path DIRETORIO_DADOS = Path.of("incendio", "dados");
     private final Scanner scanner;
     private Grafo<ArvoreFlorestal> grafo;
 
@@ -103,18 +108,56 @@ public class ProgramaGrafo {
     }
 
     private void carregarFloresta() {
-        System.out.println("Digite o caminho do arquivo da floresta (ex.: dados/grafos/floresta-exemplo.txt):");
-        String caminho = scanner.nextLine().trim();
-        if (caminho.isEmpty()) {
-            System.out.println("Informe o caminho do arquivo. A floresta atual foi mantida.");
+        if (!Files.isDirectory(DIRETORIO_DADOS)) {
+            System.out.println("Diretório de dados não encontrado: " + DIRETORIO_DADOS);
             return;
         }
         try {
-            Grafo<ArvoreFlorestal> novaFloresta = new LeitorFloresta().carregar(Path.of(caminho));
-            // Só substitui a floresta depois da validação completa do arquivo.
-            grafo = novaFloresta;
-            System.out.println("Floresta carregada com sucesso: " + grafo.quantidadeVertices() + " árvores.");
-        } catch (IOException | IllegalArgumentException e) {
+            ListaEncadeada<Path> arquivos = new ListaEncadeada<>(Comparator.comparing(
+                    arquivo -> arquivo.getFileName().toString(), String.CASE_INSENSITIVE_ORDER), true);
+            try (DirectoryStream<Path> diretorio = Files.newDirectoryStream(DIRETORIO_DADOS)) {
+                for (Path arquivo : diretorio) {
+                    if (Files.isRegularFile(arquivo)
+                            && arquivo.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".txt")) {
+                        arquivos.adicionar(arquivo);
+                    }
+                }
+            }
+            if (arquivos.estaVazia()) {
+                System.out.println("Nenhum arquivo .txt encontrado em " + DIRETORIO_DADOS + ".");
+                return;
+            }
+            while (true) {
+                System.out.println("Escolha um arquivo de " + DIRETORIO_DADOS + ":");
+                int numero = 1;
+                for (Path arquivo : arquivos) System.out.println(numero++ + " - " + arquivo.getFileName());
+                System.out.println("0 - Voltar");
+                if (!scanner.hasNextLine()) return;
+                String opcao = scanner.nextLine().trim();
+                // Os números são resolvidos pela lista para aceitar novos arquivos sem alterar os cases.
+                switch (opcao) {
+                    case "0" -> { return; }
+                    default -> {
+                        int selecionado;
+                        try {
+                            selecionado = Integer.parseInt(opcao);
+                        } catch (NumberFormatException e) {
+                            System.out.println("Opção inválida. Escolha o número de um arquivo.");
+                            continue;
+                        }
+                        if (selecionado < 1 || selecionado >= numero) {
+                            System.out.println("Opção inválida. Escolha o número de um arquivo.");
+                            continue;
+                        }
+                        Grafo<ArvoreFlorestal> novaFloresta = new LeitorFloresta().carregar(arquivos.get(selecionado - 1));
+                        // Só substitui a floresta depois da validação completa do arquivo.
+                        grafo = novaFloresta;
+                        System.out.println("Floresta carregada com sucesso: " + grafo.quantidadeVertices() + " árvores.");
+                        return;
+                    }
+                }
+            }
+        } catch (IOException e) {
             System.out.println("Não foi possível carregar a floresta: " + e.getMessage());
             System.out.println("A floresta atual foi mantida.");
         }
